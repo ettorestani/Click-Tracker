@@ -34,6 +34,8 @@ $sql[] = 'CREATE TABLE IF NOT EXISTS `' . _DB_PREFIX_ . 'clicktracker_log` (
     `utm_campaign` VARCHAR(255) NULL DEFAULT NULL,
     `referrer_host` VARCHAR(255) NULL DEFAULT NULL,
     `device` VARCHAR(10) NULL DEFAULT NULL,
+    `browser` VARCHAR(64) NULL DEFAULT NULL,
+    `suspect_reason` VARCHAR(20) NULL DEFAULT NULL,
     `date_add` DATETIME NOT NULL,
     PRIMARY KEY (`id_clicktracker_log`),
     INDEX `idx_id_product` (`id_product`),

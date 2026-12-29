@@ -18,7 +18,6 @@ $_MODULE['<{clicktracker}prestashop>clicktracker_918cfb2da1e48042ebe22431f6b897f
 $_MODULE['<{clicktracker}prestashop>clicktracker_811c568a06f4f5f038609a98512e9416'] = 'Non hai i permessi per accedere a questo modulo.';
 $_MODULE['<{clicktracker}prestashop>clicktracker_bdcefcec5fd3dfd9023a625aac4fe9de'] = 'Il database del modulo non è ancora stato aggiornato: log e statistiche non sono disponibili finché non viene eseguito l\'aggiornamento del modulo dal Gestore Moduli. I click vengono comunque tracciati.';
 $_MODULE['<{clicktracker}prestashop>clicktracker_39ba40848f32e46f59372598dc46b1c2'] = 'Seleziona almeno un elemento.';
-$_MODULE['<{clicktracker}prestashop>clicktracker_80ebdccece38141cd9c0f9b3b623091f'] = 'Sei sicuro di voler eliminare questo elemento?';
 $_MODULE['<{clicktracker}prestashop>clicktracker_259d45178c145bb0da079704b45e3a48'] = 'Sei sicuro di voler eliminare gli elementi selezionati?';
 $_MODULE['<{clicktracker}prestashop>clicktracker_254f642527b45bc260048e30704edb39'] = 'Configurazione';
 $_MODULE['<{clicktracker}prestashop>clicktracker_b2d37ae1cedf42ff874289b721860af2'] = 'Log';
@@ -102,6 +101,17 @@ $_MODULE['<{clicktracker}prestashop>clicktracker_3d75e4e40a4739739a01131698309b0
 $_MODULE['<{clicktracker}prestashop>clicktracker_8c23cf7aade3583e98d3da890d97c8cc'] = 'SUPPORTA VIA PAYPAL';
 $_MODULE['<{clicktracker}prestashop>clicktracker_c7a787788276c4b03c6547926a26831f'] = 'Hai bisogno di aiuto professionale? Contattami a';
 $_MODULE['<{clicktracker}prestashop>clicktracker_154360d86ac8c519aa5877305e57ff04'] = 'oppure visita';
+$_MODULE['<{clicktracker}prestashop>clicktracker_dd869b89eadcc5993310e0070e557b78'] = 'Bot dichiarato';
+$_MODULE['<{clicktracker}prestashop>clicktracker_62ba1a930501fac0778311acb4924108'] = 'Browser automatico';
+$_MODULE['<{clicktracker}prestashop>clicktracker_35670654b2a69ff36831ea6a2cd510a7'] = 'Click generato da uno script';
+$_MODULE['<{clicktracker}prestashop>clicktracker_cb56788c7e8dbe38c95d0220f75cb24a'] = 'Segnato a mano';
+$_MODULE['<{clicktracker}prestashop>clicktracker_2f42b90deb4dfeefbce127828ffc051d'] = 'Click normali';
+$_MODULE['<{clicktracker}prestashop>clicktracker_213665f48a8e2e7eaae4b9ac8eb12293'] = 'Click sospetti';
+$_MODULE['<{clicktracker}prestashop>clicktracker_672a65d239e6a710a601e9b6f4c45114'] = 'Nessun click è stato modificato.';
+$_MODULE['<{clicktracker}prestashop>clicktracker_04db91135acb5ffb923562c23832aa25'] = '%d click segnati come sospetti: sono esclusi dalle statistiche.';
+$_MODULE['<{clicktracker}prestashop>clicktracker_8c67a2282433e2bb73c2a947a3272883'] = '%d click ripristinati: sono di nuovo inclusi nelle statistiche.';
+$_MODULE['<{clicktracker}prestashop>clicktracker_ef15fd2f45e6bb5ce57587895ba64f93'] = 'Browser';
+$_MODULE['<{clicktracker}prestashop>clicktracker_06197f478ef19e4e580f3517579137a3'] = 'Sospetto';
 
 // logs.tpl
 $_MODULE['<{clicktracker}prestashop>logs_3c877e9fc59f14349698d35badd6a81e'] = 'Log Click';
@@ -130,6 +140,14 @@ $_MODULE['<{clicktracker}prestashop>logs_c13af79d63bfcb3f07bc3810418c99f8'] = 'E
 $_MODULE['<{clicktracker}prestashop>logs_b4e6101378d2a08d80df7e5da0625128'] = 'Mostrando';
 $_MODULE['<{clicktracker}prestashop>logs_8bf8854bebe108183caeb845c7676ae4'] = 'di';
 $_MODULE['<{clicktracker}prestashop>logs_5fce916b625108149ee3ea5f48d9b0d1'] = 'voci';
+$_MODULE['<{clicktracker}prestashop>logs_820b8f74ad843d1574106ec4cadfc07e'] = 'Affidabilità';
+$_MODULE['<{clicktracker}prestashop>logs_06197f478ef19e4e580f3517579137a3'] = 'Sospetto';
+$_MODULE['<{clicktracker}prestashop>logs_21dbdac89a2db925327dba650dbcf21e'] = 'Ripristina come click normale';
+$_MODULE['<{clicktracker}prestashop>logs_2ef5fc43d79051321ce7358d84f6e9be'] = 'Segna come sospetto';
+$_MODULE['<{clicktracker}prestashop>logs_518744386f9037ebc24b5cbda8d19a24'] = 'Segna Selezionati come Sospetti';
+$_MODULE['<{clicktracker}prestashop>logs_c9d56ce29eb38ad04df91b7f98055a62'] = 'Ripristina Selezionati';
+$_MODULE['<{clicktracker}prestashop>logs_80ebdccece38141cd9c0f9b3b623091f'] = 'Sei sicuro di voler eliminare questo elemento?';
+$_MODULE['<{clicktracker}prestashop>logs_c91e4ee170226d66e90f99ba917e4c20'] = 'Vista rapida';
 
 // stats.tpl
 $_MODULE['<{clicktracker}prestashop>stats_39b9e051f9fe75e65c7a330bb00499d4'] = 'Intervallo Date';
@@ -181,3 +199,5 @@ $_MODULE['<{clicktracker}prestashop>stats_0bce0034bdabf92b8dbc606762de960a'] = '
 $_MODULE['<{clicktracker}prestashop>stats_fbcce96201c51a9df401ad822e9660bd'] = 'Top 10 Prodotti';
 $_MODULE['<{clicktracker}prestashop>stats_d7d31ee43ee7f26e3fdf9b696c89f421'] = 'Top 10 Pagine';
 $_MODULE['<{clicktracker}prestashop>stats_21120b57c1e62eb0b9ae96fb4c05af9e'] = 'Nessun click sulle pagine registrato.';
+$_MODULE['<{clicktracker}prestashop>stats_caa59c36c0035d60bab43323dde68beb'] = 'Click sospetti esclusi dalle statistiche di questo periodo:';
+$_MODULE['<{clicktracker}prestashop>stats_4f5d6a7f3a0da8d0ddf5a28bcd01928c'] = 'Vedili nei log';

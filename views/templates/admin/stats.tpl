@@ -40,6 +40,13 @@
         </div>
     </div>
 
+    {if $suspect_clicks > 0}
+        <div class="alert alert-info">
+            {l s='Suspect clicks excluded from the statistics of this period:' mod='clicktracker'} <strong>{$suspect_clicks|intval}</strong>.
+            <a href="{$suspect_link|escape:'htmlall':'UTF-8'}">{l s='View them in the logs' mod='clicktracker'}</a>
+        </div>
+    {/if}
+
     {* Overview Cards *}
     <div class="row clicktracker-cards">
         <div class="col-md-3">

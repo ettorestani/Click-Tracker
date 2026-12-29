@@ -80,6 +80,18 @@
                             </select>
                         </div>
                     </div>
+
+                    <div class="col-md-2">
+                        <div class="form-group">
+                            <label>{l s='Reliability' mod='clicktracker'}</label>
+                            <select name="filter_suspect" class="form-control">
+                                <option value="">{l s='All' mod='clicktracker'}</option>
+                                {foreach from=$suspect_types key=key item=label}
+                                    <option value="{$key|escape:'htmlall':'UTF-8'}"{if $filters.suspect == $key} selected{/if}>{$label|escape:'htmlall':'UTF-8'}</option>
+                                {/foreach}
+                            </select>
+                        </div>
+                    </div>
                 {/if}
 
                 <div class="col-md-2">
@@ -146,7 +158,7 @@
                 <tbody>
                     {if $logs && count($logs) > 0}
                         {foreach from=$logs item=log}
-                            <tr>
+                            <tr{if $log.suspect_label} class="clicktracker-suspect"{/if}>
                                 <td class="text-center">
                                     <input type="checkbox" name="logBox[]" value="{$log.id_clicktracker_log|intval}" class="noborder logCheckbox">
                                 </td>
@@ -173,7 +185,7 @@
                                 <td>
                                     {if $log.context_type == 'product' && $log.id_product}
                                         <strong>{$log.product_name|truncate:40:'...'|escape:'htmlall':'UTF-8'}</strong>
-                                        <br><small class="text-muted">ID: {$log.id_product|intval}</small>
+                                        <br><small class="text-muted">ID: {$log.id_product|intval}{if $log.page_type == 'quickview'} &middot; {l s='Quick view' mod='clicktracker'}{/if}</small>
                                     {else}
                                         <span title="{$log.page_url|escape:'htmlall':'UTF-8'}">{$log.page_title|default:$log.page_url|truncate:50:'...'|escape:'htmlall':'UTF-8'}</span>
                                         {if $log.page_type}<br><small class="text-muted">{$log.page_type|escape:'htmlall':'UTF-8'}</small>{/if}
@@ -187,20 +199,34 @@
                                     {if $log.source_label}{$log.source_label|escape:'htmlall':'UTF-8'}{else}<span class="text-muted">-</span>{/if}
                                     {if isset($log.utm_campaign) && $log.utm_campaign}<br><small class="text-muted">{$log.utm_campaign|truncate:30:'...'|escape:'htmlall':'UTF-8'}</small>{/if}
                                     {if $log.device_label}<br><small class="text-muted">{$log.device_label|escape:'htmlall':'UTF-8'}</small>{/if}
+                                    {if isset($log.browser) && $log.browser}<br><small class="text-muted">{$log.browser|escape:'htmlall':'UTF-8'}</small>{/if}
                                 </td>
-                                <td>{$log.date_add|escape:'htmlall':'UTF-8'}</td>
+                                <td>
+                                    {$log.date_add|escape:'htmlall':'UTF-8'}
+                                    {if $log.suspect_label}<br><span class="label label-warning">{l s='Suspect' mod='clicktracker'}: {$log.suspect_label|escape:'htmlall':'UTF-8'}</span>{/if}
+                                </td>
                                 <td class="text-center">
                                     {if $log.has_safe_url}
                                         <a href="{$log.page_url|escape:'htmlall':'UTF-8'}" target="_blank" rel="noopener noreferrer" class="btn btn-default btn-xs" title="{l s='View Page' mod='clicktracker'}">
                                             <i class="icon-external-link"></i>
                                         </a>
                                     {/if}
-                                    <form method="post" action="{$moduleLink|escape:'htmlall':'UTF-8'}" class="et-clicktracker-delete-form" style="display:inline;">
-                                        <input type="hidden" name="id_log" value="{$log.id_clicktracker_log|intval}">
-                                        <button type="submit" name="submitDeleteLog" class="btn btn-danger btn-xs" title="{l s='Delete' mod='clicktracker'}">
-                                            <i class="icon-trash"></i>
-                                        </button>
-                                    </form>
+                                    {* Buttons of the outer form: nested forms are not valid HTML *}
+                                    {if $schema_ready}
+                                        {if $log.suspect_label}
+                                            <button type="submit" name="submitRestoreClick" value="{$log.id_clicktracker_log|intval}" class="btn btn-default btn-xs" title="{l s='Restore as normal click' mod='clicktracker'}">
+                                                <i class="icon-undo"></i>
+                                            </button>
+                                        {else}
+                                            <button type="submit" name="submitMarkSuspect" value="{$log.id_clicktracker_log|intval}" class="btn btn-default btn-xs" title="{l s='Mark as suspect' mod='clicktracker'}">
+                                                <i class="icon-flag"></i>
+                                            </button>
+                                        {/if}
+                                    {/if}
+                                    {* Inline confirmation: it must not depend on a cached back.js *}
+                                    <button type="submit" name="submitDeleteLog" value="{$log.id_clicktracker_log|intval}" class="btn btn-danger btn-xs" title="{l s='Delete' mod='clicktracker'}" onclick="return confirm('{l s='Are you sure you want to delete this item?' mod='clicktracker' js=1}');">
+                                        <i class="icon-trash"></i>
+                                    </button>
                                 </td>
                             </tr>
                         {/foreach}
@@ -217,6 +243,14 @@
 
         {if $logs && count($logs) > 0}
             <div class="clicktracker-bulk-actions">
+                {if $schema_ready}
+                    <button type="submit" name="submitBulkSuspect" class="btn btn-default">
+                        <i class="icon-flag"></i> {l s='Mark Selected as Suspect' mod='clicktracker'}
+                    </button>
+                    <button type="submit" name="submitBulkRestore" class="btn btn-default">
+                        <i class="icon-undo"></i> {l s='Restore Selected' mod='clicktracker'}
+                    </button>
+                {/if}
                 <button type="submit" name="submitBulkDelete" class="btn btn-danger">
                     <i class="icon-trash"></i> {l s='Delete Selected' mod='clicktracker'}
                 </button>

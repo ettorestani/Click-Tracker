@@ -73,6 +73,7 @@ class ClickTrackerAjaxModuleFrontController extends ModuleFrontController
 
             require_once _PS_MODULE_DIR_ . 'clicktracker/classes/ClickTrackerLog.php';
             require_once _PS_MODULE_DIR_ . 'clicktracker/classes/ClickTrackerSource.php';
+            require_once _PS_MODULE_DIR_ . 'clicktracker/classes/ClickTrackerBot.php';
 
             // Get and validate token
             $token = Tools::getValue('token');
@@ -133,6 +134,13 @@ class ClickTrackerAjaxModuleFrontController extends ModuleFrontController
                 'page_url' => $this->truncate($pageUrl, 500),
                 'page_path' => $this->truncate(ClickTrackerLog::normalizeUrl($pageUrl), 500),
                 'device' => $this->getDevice(),
+                'browser' => ClickTrackerBot::describeBrowser($this->getUserAgent()),
+                // Automated clicks are recorded and marked, never discarded
+                'suspect_reason' => ClickTrackerBot::getSuspectReason(
+                    $this->getUserAgent(),
+                    Tools::getValue('wd') === '1',
+                    Tools::getValue('tr') === '0'
+                ),
                 'date_add' => date('Y-m-d H:i:s'),
             );
 
@@ -207,6 +215,12 @@ class ClickTrackerAjaxModuleFrontController extends ModuleFrontController
             return;
         }
 
+        // Views are daily totals and cannot be marked afterwards: automated ones are not counted
+        if (ClickTrackerBot::getSuspectReason($this->getUserAgent(), Tools::getValue('wd') === '1') !== null) {
+            $this->ajaxResponse(true, 'Automated view ignored');
+            return;
+        }
+
         if (ClickTrackerLog::addProductView((int) $this->context->shop->id, $idProduct)) {
             $this->ajaxResponse(true, 'View tracked');
         } else {
@@ -240,6 +254,14 @@ class ClickTrackerAjaxModuleFrontController extends ModuleFrontController
         }
 
         return ClickTrackerSource::classify($url, $referrer, $this->getShopHosts());
+    }
+
+    /**
+     * @return string Request user agent, empty when missing
+     */
+    protected function getUserAgent()
+    {
+        return isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
     }
 
     /**

@@ -20,8 +20,8 @@ if (!defined('_PS_VERSION_')) {
  */
 class ClickTrackerLog extends ObjectModel
 {
-    /** @var string Schema version required by the 1.2.0 columns */
-    const SCHEMA_VERSION = '1.2.0';
+    /** @var string Schema version required by the current columns */
+    const SCHEMA_VERSION = '1.3.0';
 
     /** @var int Log ID */
     public $id_clicktracker_log;
@@ -80,6 +80,12 @@ class ClickTrackerLog extends ObjectModel
     /** @var string|null Device: 'desktop', 'tablet', 'mobile' */
     public $device;
 
+    /** @var string|null Browser family, major version and operating system, or bot name */
+    public $browser;
+
+    /** @var string|null Why the click looks automated (see ClickTrackerBot), null for normal clicks */
+    public $suspect_reason;
+
     /** @var string Date and time of the click */
     public $date_add;
 
@@ -108,6 +114,8 @@ class ClickTrackerLog extends ObjectModel
             'utm_campaign' => array('type' => self::TYPE_STRING, 'validate' => 'isString', 'size' => 255, 'allow_null' => true),
             'referrer_host' => array('type' => self::TYPE_STRING, 'validate' => 'isString', 'size' => 255, 'allow_null' => true),
             'device' => array('type' => self::TYPE_STRING, 'validate' => 'isGenericName', 'size' => 10, 'allow_null' => true),
+            'browser' => array('type' => self::TYPE_STRING, 'validate' => 'isString', 'size' => 64, 'allow_null' => true),
+            'suspect_reason' => array('type' => self::TYPE_STRING, 'validate' => 'isGenericName', 'size' => 20, 'allow_null' => true),
             'date_add' => array('type' => self::TYPE_DATE, 'validate' => 'isDate', 'required' => true),
         ),
     );
@@ -120,6 +128,9 @@ class ClickTrackerLog extends ObjectModel
     const CONTEXT_CATEGORY = 'category';
     const CONTEXT_HOME = 'home';
     const CONTEXT_OTHER = 'other';
+
+    /** Page type of clicks inside a quick view modal (set by tracker.js) */
+    const PAGE_QUICKVIEW = 'quickview';
 
     /**
      * Valid element types
@@ -147,8 +158,11 @@ class ClickTrackerLog extends ObjectModel
         'id_manufacturer', 'traffic_source', 'utm_source', 'utm_medium', 'utm_campaign', 'referrer_host', 'device',
     );
 
+    /** @var array Columns added in 1.3.0 */
+    protected static $schema130Columns = array('browser', 'suspect_reason');
+
     /**
-     * Whether the 1.2.0 upgrade has completed (new columns and tables exist)
+     * Whether the last schema upgrade has completed (all columns and tables exist)
      *
      * @return bool
      */
@@ -188,7 +202,7 @@ class ClickTrackerLog extends ObjectModel
     {
         static $existing = null;
 
-        $all = array_merge(self::$baseColumns, self::$schema120Columns);
+        $all = array_merge(self::$baseColumns, self::$schema120Columns, self::$schema130Columns);
         if (self::isSchemaReady()) {
             return $all;
         }
@@ -230,7 +244,7 @@ class ClickTrackerLog extends ObjectModel
      */
     public static function getTotalClicks($filters = array())
     {
-        $where = array_merge(array(self::getShopWhere()), self::buildFilterWhere($filters));
+        $where = array_merge(array(self::getStatsWhere()), self::buildFilterWhere($filters));
 
         return (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'clicktracker_log`
             WHERE ' . implode(' AND ', $where));
@@ -251,7 +265,7 @@ class ClickTrackerLog extends ObjectModel
         $rows = Db::getInstance()->executeS('
             SELECT DATE_FORMAT(`date_add`, "' . $dateFormat . '") as date_group, COUNT(*) as total
             FROM `' . _DB_PREFIX_ . 'clicktracker_log`
-            WHERE ' . implode(' AND ', array_merge(array(self::getShopWhere()), self::buildDateWhere($start, $end))) . '
+            WHERE ' . implode(' AND ', array_merge(array(self::getStatsWhere()), self::buildDateWhere($start, $end))) . '
             GROUP BY date_group
             ORDER BY date_group ASC
         ');
@@ -288,7 +302,7 @@ class ClickTrackerLog extends ObjectModel
      */
     protected static function groupCount($column, $start = null, $end = null, array $extraWhere = array())
     {
-        $where = array_merge(array(self::getShopWhere()), self::buildDateWhere($start, $end), $extraWhere);
+        $where = array_merge(array(self::getStatsWhere()), self::buildDateWhere($start, $end), $extraWhere);
 
         $rows = Db::getInstance()->executeS('
             SELECT `' . bqSQL($column) . '`, COUNT(*) as total
@@ -387,7 +401,7 @@ class ClickTrackerLog extends ObjectModel
         $rows = Db::getInstance()->executeS('
             SELECT ' . $expression . ' as part, COUNT(*) as total
             FROM `' . _DB_PREFIX_ . 'clicktracker_log`
-            WHERE ' . implode(' AND ', array_merge(array(self::getShopWhere()), self::buildDateWhere($start, $end))) . '
+            WHERE ' . implode(' AND ', array_merge(array(self::getStatsWhere()), self::buildDateWhere($start, $end))) . '
             GROUP BY part
         ');
 
@@ -411,7 +425,7 @@ class ClickTrackerLog extends ObjectModel
     {
         $where = array_merge(
             array(
-                self::getShopWhere(),
+                self::getStatsWhere(),
                 '`context_type` = "' . self::CONTEXT_PRODUCT . '"',
                 '`id_product` IS NOT NULL',
             ),
@@ -442,7 +456,7 @@ class ClickTrackerLog extends ObjectModel
     public static function getTopCategories($limit, $start, $end, $idLang)
     {
         $where = array_merge(
-            array(self::getShopWhere('l'), 'l.`id_category` IS NOT NULL'),
+            array(self::getStatsWhere('l'), 'l.`id_category` IS NOT NULL'),
             self::buildDateWhere($start, $end, 'l')
         );
 
@@ -475,7 +489,7 @@ class ClickTrackerLog extends ObjectModel
         }
 
         $where = array_merge(
-            array(self::getShopWhere('l'), 'l.`id_manufacturer` > 0'),
+            array(self::getStatsWhere('l'), 'l.`id_manufacturer` > 0'),
             self::buildDateWhere($start, $end, 'l')
         );
 
@@ -510,7 +524,8 @@ class ClickTrackerLog extends ObjectModel
             return $result;
         }
 
-        // Views exist only after $since: clicks are counted from the same moment
+        // Views exist only after $since: clicks are counted from the same moment.
+        // Quick view clicks are left out: opening a quick view is not counted as a product view.
         $sinceTs = strtotime($since);
         if ($sinceTs === false) {
             return $result;
@@ -536,7 +551,8 @@ class ClickTrackerLog extends ObjectModel
         $clicks = array();
         foreach ((array) $db->executeS('SELECT `id_product`, COUNT(*) as clicks
             FROM `' . _DB_PREFIX_ . 'clicktracker_log`
-            WHERE ' . $shopWhere . ' AND `context_type` = "product" AND `id_product` IS NOT NULL
+            WHERE ' . self::getStatsWhere() . ' AND `context_type` = "product" AND `id_product` IS NOT NULL
+            AND (`page_type` IS NULL OR `page_type` != "' . self::PAGE_QUICKVIEW . '")
             AND `date_add` >= "' . pSQL($clicksFrom) . '" AND `date_add` <= "' . pSQL($end) . ' 23:59:59"
             GROUP BY `id_product`') as $row) {
             $clicks[(int) $row['id_product']] = (int) $row['clicks'];
@@ -595,7 +611,7 @@ class ClickTrackerLog extends ObjectModel
     {
         $where = array_merge(
             array(
-                self::getShopWhere(),
+                self::getStatsWhere(),
                 '`context_type` != "' . self::CONTEXT_PRODUCT . '"',
             ),
             self::buildDateWhere($start, $end)
@@ -763,6 +779,65 @@ class ClickTrackerLog extends ObjectModel
     }
 
     /**
+     * Restriction used by every statistic: current shops, without suspect clicks
+     *
+     * @param string $alias Optional table alias
+     * @return string
+     */
+    protected static function getStatsWhere($alias = '')
+    {
+        return self::getShopWhere($alias)
+            . (self::isSchemaReady() ? ' AND ' . self::column('suspect_reason', $alias) . ' IS NULL' : '');
+    }
+
+    /**
+     * Number of suspect clicks excluded from the statistics of a period
+     *
+     * @param string $start Start date (Y-m-d)
+     * @param string $end End date (Y-m-d)
+     * @return int
+     */
+    public static function getSuspectClicks($start, $end)
+    {
+        if (!self::isSchemaReady()) {
+            return 0;
+        }
+
+        $where = array_merge(
+            array(self::getShopWhere(), '`suspect_reason` IS NOT NULL'),
+            self::buildDateWhere($start, $end)
+        );
+
+        return (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'clicktracker_log`
+            WHERE ' . implode(' AND ', $where));
+    }
+
+    /**
+     * Mark clicks as suspect by hand, or restore them as normal clicks. Rows are never deleted.
+     *
+     * @param array $ids Log IDs
+     * @param bool $suspect True to mark, false to restore
+     * @return int Number of changed clicks
+     */
+    public static function setSuspect(array $ids, $suspect)
+    {
+        $ids = array_filter(array_map('intval', $ids));
+        if (empty($ids) || !self::isSchemaReady()) {
+            return 0;
+        }
+
+        $db = Db::getInstance();
+        // The reason of clicks that are already suspect is preserved
+        $done = $db->execute('UPDATE `' . _DB_PREFIX_ . 'clicktracker_log`
+            SET `suspect_reason` = ' . ($suspect ? '"' . pSQL(ClickTrackerBot::REASON_MANUAL) . '"' : 'NULL') . '
+            WHERE ' . self::getShopWhere() . '
+            AND `suspect_reason` IS ' . ($suspect ? 'NULL' : 'NOT NULL') . '
+            AND `id_clicktracker_log` IN (' . implode(',', $ids) . ')');
+
+        return $done ? (int) $db->Affected_Rows() : 0;
+    }
+
+    /**
      * @param string $name Column name
      * @param string $alias Optional table alias
      * @return string Quoted column reference
@@ -817,6 +892,9 @@ class ClickTrackerLog extends ObjectModel
                 if (!empty($filters[$field])) {
                     $where[] = self::column($field, $alias) . ' = "' . pSQL($filters[$field]) . '"';
                 }
+            }
+            if (!empty($filters['suspect'])) {
+                $where[] = self::column('suspect_reason', $alias) . ($filters['suspect'] === 'suspect' ? ' IS NOT NULL' : ' IS NULL');
             }
         }
 

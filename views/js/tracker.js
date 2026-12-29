@@ -139,6 +139,31 @@
         },
 
         /**
+         * Product shown in the quick view modal that contains the element
+         * @param {Element} element Clicked element
+         * @returns {number|null} Product ID, null outside a quick view
+         */
+        getQuickviewProduct: function(element) {
+            // PrestaShop themes use id="quickview-modal-{id_product}-{id_product_attribute}"
+            for (var node = element; node && node !== document.body; node = node.parentElement) {
+                var match = /^quickview-modal-(\d+)/.exec(node.id || '');
+                if (match) {
+                    return parseInt(match[1], 10);
+                }
+            }
+
+            return null;
+        },
+
+        /**
+         * Whether the browser declares it is driven by automation software
+         * @returns {boolean}
+         */
+        isWebdriver: function() {
+            return navigator.webdriver === true;
+        },
+
+        /**
          * Count a product page view (click-through rate)
          */
         sendView: function() {
@@ -146,6 +171,7 @@
                 action: 'view',
                 id_product: this.config.productData.id_product,
                 page_url: window.location.href,
+                wd: this.isWebdriver() ? 1 : 0,
                 token: this.config.token
             });
         },
@@ -216,7 +242,7 @@
                 return;
             }
 
-            this.send(this.collectData(match.element, match.selector));
+            this.send(this.collectData(match.element, match.selector, event));
         },
 
         /**
@@ -313,9 +339,10 @@
          * Collect tracking data from element
          * @param {Element} element Clicked element
          * @param {string} selector Matched configured selector
+         * @param {Event} event Click event
          * @returns {Object} Tracking data
          */
-        collectData: function(element, selector) {
+        collectData: function(element, selector, event) {
             var data = {
                 context: this.config.context,
                 page_type: this.config.pageType,
@@ -323,6 +350,9 @@
                 element_type: this.getElementType(element),
                 page_url: window.location.href,
                 referrer: document.referrer || '',
+                wd: this.isWebdriver() ? 1 : 0,
+                // Keyboard and assistive technology clicks are trusted, element.click() is not
+                tr: event && event.isTrusted === false ? 0 : 1,
                 token: this.config.token
             };
 
@@ -335,7 +365,13 @@
             }
 
             // Product name and category are resolved server side from the ID
-            if (this.config.context === 'product' && this.config.productData) {
+            var quickviewProduct = this.getQuickviewProduct(element);
+            if (quickviewProduct) {
+                // The click is about the product in the modal, not about the page below it
+                data.context = 'product';
+                data.page_type = 'quickview';
+                data.id_product = quickviewProduct;
+            } else if (this.config.context === 'product' && this.config.productData) {
                 data.id_product = this.config.productData.id_product;
             } else {
                 data.page_title = this.getPageTitle();

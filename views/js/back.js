@@ -53,37 +53,41 @@
     }
 
     /**
+     * Stop a bulk action when no log is selected
+     * @param {Event} e Click event
+     * @returns {boolean} True if at least one log is selected
+     */
+    function requireSelection(e) {
+        if ($('.logCheckbox:checked').length > 0) {
+            return true;
+        }
+
+        e.preventDefault();
+        alert((typeof et_clickTrackerTranslations !== 'undefined' && et_clickTrackerTranslations.noItemsSelected)
+            ? et_clickTrackerTranslations.noItemsSelected
+            : 'Please select at least one item.');
+
+        return false;
+    }
+
+    /**
      * Initialize confirmation dialogs
      */
     function initConfirmations() {
+        // Marking and restoring are reversible: a selection is required, no confirmation
+        $('button[name="submitBulkSuspect"], button[name="submitBulkRestore"]').on('click', function(e) {
+            return requireSelection(e);
+        });
+
         // Bulk delete confirmation
         $('button[name="submitBulkDelete"]').on('click', function(e) {
-            var $checked = $('.logCheckbox:checked');
-
-            if ($checked.length === 0) {
-                e.preventDefault();
-                var msg = (typeof et_clickTrackerTranslations !== 'undefined' && et_clickTrackerTranslations.noItemsSelected)
-                    ? et_clickTrackerTranslations.noItemsSelected
-                    : 'Please select at least one item.';
-                alert(msg);
+            if (!requireSelection(e)) {
                 return false;
             }
 
             var confirmMsg = (typeof et_clickTrackerTranslations !== 'undefined' && et_clickTrackerTranslations.confirmBulkDelete)
                 ? et_clickTrackerTranslations.confirmBulkDelete
                 : 'Are you sure you want to delete the selected items?';
-
-            if (!confirm(confirmMsg)) {
-                e.preventDefault();
-                return false;
-            }
-        });
-
-        // Single delete confirmation (for POST forms)
-        $(document).on('submit', '.et-clicktracker-delete-form', function(e) {
-            var confirmMsg = (typeof et_clickTrackerTranslations !== 'undefined' && et_clickTrackerTranslations.confirmDelete)
-                ? et_clickTrackerTranslations.confirmDelete
-                : 'Are you sure you want to delete this item?';
 
             if (!confirm(confirmMsg)) {
                 e.preventDefault();
